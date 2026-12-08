@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Merry Christmas · AI 交互圣诞树</title>
+  <script type="module" crossorigin src="./assets/index-B7j1a8lS.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-BqRqzEY1.css">
+</head>
+<body data-title-style="gold">
+  <div id="app">
+    <canvas id="scene-canvas"></canvas>
+
+    <!-- Hero Signature Script (Glowing gold script at top center) -->
+    <header id="hero-header" class="hero-header is-hidden" aria-label="Merry Christmas">
+      <h1 class="hero-title">Merry Christmas</h1>
+    </header>
+
+    <!-- Top-Left Christmas Countdown Plaque (Dec 25 00:00:00, balanced symmetrically with top-right webcam) -->
+    <aside id="countdown-widget" class="countdown-widget is-hidden" aria-label="圣诞节倒计时">
+      <div class="countdown-label" id="countdown-label">✨ 距 12.25 圣诞节</div>
+      <div class="countdown-values" id="countdown-values">
+        <span class="cd-unit"><b id="cd-days">00</b><i>天</i></span>
+        <span class="cd-sep">:</span>
+        <span class="cd-unit"><b id="cd-hours">00</b><i>时</i></span>
+        <span class="cd-sep">:</span>
+        <span class="cd-unit"><b id="cd-mins">00</b><i>分</i></span>
+        <span class="cd-sep">:</span>
+        <span class="cd-unit"><b id="cd-secs">00</b><i>秒</i></span>
+      </div>
+      <div class="countdown-arrived" id="countdown-arrived" hidden>🎄 圣诞快乐 ✨</div>
+    </aside>
+
+    <!-- Top-Right Webcam Preview Inset -->
+    <aside id="camera-panel" class="camera-panel is-idle" aria-label="手势摄像头预览">
+      <div class="camera-frame">
+        <video id="webcam-video" autoplay playsinline muted></video>
+        <canvas id="landmark-canvas"></canvas>
+        <button id="camera-start-overlay" class="camera-start-overlay" type="button" title="开启摄像头手势交互">
+          <span class="camera-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M23 7l-7 5 7 5V7z" />
+              <rect x="1" y="5" width="15" height="14" rx="2.5" ry="2.5" />
+            </svg>
+          </span>
+          <span class="camera-start-label">开启手势</span>
+        </button>
+        <div id="camera-status-pill" class="camera-status-pill" hidden>
+          <span class="status-dot"></span>
+          <span id="camera-status-text">识别中</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Subtle Gesture / Action Toast -->
+    <div id="gesture-toast" class="gesture-toast" aria-live="polite"></div>
+
+    <!-- Focused Polaroid Navigation & Direct Inline Date Editor (visible during Zoom Mode) -->
+    <div id="photo-nav" class="photo-nav" hidden>
+      <button id="btn-prev-photo" class="photo-nav-btn" type="button" title="上一个月 (←)">‹</button>
+      <span id="photo-counter" class="photo-counter">01月 · 1 / 12</span>
+      <button id="btn-next-photo" class="photo-nav-btn" type="button" title="下一个月 (→)">›</button>
+      <span class="photo-nav-sep" aria-hidden="true"></span>
+      <div class="zoom-date-box" title="直接输入或选择这张照片的自定义日期">
+        <input id="zoom-date-input" class="zoom-date-input" type="text" maxlength="18" placeholder="自定义日期" aria-label="自定义照片日期" />
+        <label id="zoom-date-picker-btn" class="zoom-date-picker-btn" title="从日历选择日期">
+          📅
+          <input id="zoom-date-picker" class="slot-native-date" type="date" aria-label="选择日期" />
+        </label>
+      </div>
+      <button id="btn-video-sound" class="photo-nav-pill-btn" type="button" title="开启 / 关闭视频原声" hidden>🔇 静音</button>
+      <button id="btn-edit-current" class="photo-nav-pill-btn" type="button" title="更换图片/视频或修改标题">🖼️ 相册</button>
+      <button id="btn-close-photo" class="photo-nav-btn photo-nav-close" type="button" title="返回星云 (Esc)">✕</button>
+    </div>
+
+    <!-- Ultra-Minimal Glass Control Dock -->
+    <nav id="control-dock" class="control-dock" aria-label="圣诞树控制栏">
+      <div class="dock-group" role="group" aria-label="交互形态">
+        <button class="dock-btn is-active" data-mode="tree" type="button" title="握拳 · 聚合成极光圣诞树 (1)">
+          <span class="dock-emoji">🎄</span>
+          <span class="dock-label">圣诞树</span>
+        </button>
+        <button class="dock-btn" data-mode="scatter" type="button" title="张开五指 · 散开成星云 (2 / Space)">
+          <span class="dock-emoji">✨</span>
+          <span class="dock-label">星云散开</span>
+        </button>
+        <button class="dock-btn" data-mode="zoom" type="button" title="捏合 · 聚焦展示 12 月度回忆 (3)">
+          <span class="dock-emoji">🖼️</span>
+          <span class="dock-label">月度回忆</span>
+        </button>
+      </div>
+
+      <span class="dock-divider" aria-hidden="true"></span>
+
+      <div class="dock-group theme-group" role="group" aria-label="配色主题">
+        <button class="theme-dot is-active" data-theme="jewel" type="button" title="璀璨原版 · 多巴胺星光"></button>
+        <button class="theme-dot" data-theme="pink" type="button" title="梦幻粉金 · 浪漫粉树"></button>
+        <button class="theme-dot" data-theme="classic" type="button" title="经典金绿 · 复古奢华"></button>
+        <button class="theme-dot" data-theme="aurora" type="button" title="冰雪极光 · 冰晶星海"></button>
+      </div>
+
+      <span class="dock-divider" aria-hidden="true"></span>
+
+      <div class="dock-group" role="group" aria-label="功能工具">
+        <button id="btn-album" class="dock-btn dock-accent-btn" type="button" title="管理 12 月度照片/视频、画框比例与自定义日期">
+          <span class="dock-emoji">📅</span>
+          <span class="dock-label">12月相册</span>
+        </button>
+
+        <button id="btn-replay" class="dock-icon-btn" type="button" title="重播彗星盘旋建树动画 (R)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="1 4 1 10 7 10" />
+            <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
+          </svg>
+        </button>
+
+        <button id="btn-camera" class="dock-icon-btn" type="button" title="开启 / 关闭摄像头手势识别">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M23 7l-7 5 7 5V7z" />
+            <rect x="1" y="5" width="15" height="14" rx="2.5" ry="2.5" />
+          </svg>
+        </button>
+
+        <button id="btn-skeleton" class="dock-icon-btn" type="button" title="显示 / 隐藏手部骨架关键点" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 11V6a2 2 0 0 0-4 0v4" />
+            <path d="M14 10V4a2 2 0 0 0-4 0v6" />
+            <path d="M10 10.5V6a2 2 0 0 0-4 0v8" />
+            <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" />
+          </svg>
+        </button>
+
+        <button id="btn-music" class="dock-icon-btn" type="button" title="开启 / 关闭圣诞八音盒音乐">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18V5l12-2v13" />
+            <circle cx="6" cy="18" r="3" />
+            <circle cx="18" cy="16" r="3" />
+          </svg>
+        </button>
+
+        <button id="btn-help" class="dock-icon-btn" type="button" title="查看手势与快捷键指南">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+            <line x1="12" y1="17" x2="12.01" y2="17" />
+          </svg>
+        </button>
+
+        <button id="btn-pure" class="dock-icon-btn" type="button" title="纯净录制模式：隐藏按钮 (H)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+        </button>
+
+        <button id="btn-fullscreen" class="dock-icon-btn" type="button" title="切换全屏">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
+          </svg>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Hidden File Inputs (Photo + Video supported!) -->
+    <input id="batch-upload-input" type="file" accept="image/*,video/*" multiple hidden />
+    <input id="slot-upload-input" type="file" accept="image/*,video/*" hidden />
+
+    <!-- Subtle Exit Button when in Pure Mode -->
+    <button id="pure-exit-btn" class="pure-exit-btn" type="button" title="显示控制栏 (H)">
+      显示控制栏
+    </button>
+
+    <!-- 12-Month Memory Album Manager Modal (Photo/Video, 4:3/3:2/Auto Ratio, Custom Dates & Captions) -->
+    <section id="album-modal" class="album-modal" hidden aria-label="12月度回忆相册管理">
+      <div class="album-backdrop" id="album-backdrop"></div>
+      <div class="album-dialog">
+        <header class="album-header">
+          <div class="album-title-wrap">
+            <h2>✨ 12 月度回忆相册</h2>
+            <p>支持导入图片与视频（MP4/WebM/MOV），每个月份可自由设定日期与标题</p>
+          </div>
+          <button id="btn-close-album" class="guide-close" type="button" aria-label="关闭">✕</button>
+        </header>
+
+        <div class="album-toolbar">
+          <div class="aspect-switcher" role="group" aria-label="照片框比例">
+            <span class="toolbar-label">相框比例：</span>
+            <button class="aspect-btn is-active" data-aspect="4:3" type="button">4:3 横版</button>
+            <button class="aspect-btn" data-aspect="3:2" type="button">3:2 宽幅</button>
+            <button class="aspect-btn" data-aspect="auto" type="button">原图自适应</button>
+          </div>
+          <button id="btn-batch-import" class="album-primary-btn" type="button">
+            📸 批量导入图片 / 视频（按月自动填入）
+          </button>
+        </div>
+
+        <div id="album-grid" class="album-grid"></div>
+      </div>
+    </section>
+
+    <!-- Gesture Guide Popover -->
+    <section id="gesture-guide" class="gesture-guide" hidden aria-label="交互指南">
+      <div class="guide-header">
+        <h2>✨ 极光圣诞树 · 交互指南</h2>
+        <button id="btn-close-guide" class="guide-close" type="button" aria-label="关闭">✕</button>
+      </div>
+      <div class="guide-grid">
+        <div class="guide-card">
+          <span class="guide-icon">✊</span>
+          <div>
+            <strong>握拳</strong>
+            <p>星尘与 12 张月度拍立得旋涡般凝结成极光冰晶圣诞树</p>
+          </div>
+        </div>
+        <div class="guide-card">
+          <span class="guide-icon">🖐️</span>
+          <div>
+            <strong>五指张开</strong>
+            <p>圣诞树绽放为漂浮 3D 银河星云，12 个月份回忆环绕呈现</p>
+          </div>
+        </div>
+        <div class="guide-card">
+          <span class="guide-icon">👋</span>
+          <div>
+            <strong>手掌移动</strong>
+            <p>上下左右移动手掌，丝滑旋转 3D 圣诞树与极光星云视角</p>
+          </div>
+        </div>
+        <div class="guide-card">
+          <span class="guide-icon">🤏</span>
+          <div>
+            <strong>拇指食指捏合</strong>
+            <p>凌空放大展示某月照片或动态视频拍立得，再次捏合切换下个月</p>
+          </div>
+        </div>
+      </div>
+      <div class="guide-footer">
+        <span>🖱️ 拖拽旋转 · 滚轮/双指缩放 · 双击或 <kbd>Space</kbd> 切换形态 · 点击拍立得放大 · 支持拖入本地图片或视频 · 按 <kbd>R</kbd> 重播盘旋登场 · 按 <kbd>H</kbd> 进入纯净录屏模式</span>
+      </div>
+    </section>
+
+    <!-- Drag-and-Drop Media Overlay -->
+    <div id="drop-overlay" class="drop-overlay" hidden>
+      <div class="drop-card">
+        <span class="drop-emoji">🎬</span>
+        <p>松开即可将图片 / 视频制成 4:3 动态拍立得挂上圣诞树</p>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>
